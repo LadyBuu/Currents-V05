@@ -301,6 +301,12 @@
         render();
     }
 
+    function setPlaceYear(year) {
+        if (!Number.isInteger(year) || (typeof window.isValidYear === 'function' && !window.isValidYear(year))) return;
+        state.year = year;
+        places.setYear(year);
+    }
+
     function closeSidebar() {
         $('characterSidebar').classList.remove('visible');
         $('sidebarOverlay').classList.remove('active');
@@ -362,15 +368,24 @@
             var person = event.target.closest('[data-person]');
             if (person) { openLife(person.getAttribute('data-person'), Number(person.getAttribute('data-year'))); return; }
             var step = event.target.closest('[data-step]');
-            if (step) { setLifeYear(state.year + Number(step.getAttribute('data-step'))); return; }
+            if (step) {
+                var nextYear = state.year + Number(step.getAttribute('data-step'));
+                if (state.view === 'place') { setPlaceYear(nextYear); } else { setLifeYear(nextYear); }
+                return;
+            }
             var jump = event.target.closest('[data-goto]');
-            if (jump) setLifeYear(Number(jump.getAttribute('data-goto')));
+            if (jump) {
+                var targetYear = Number(jump.getAttribute('data-goto'));
+                if (state.view === 'place') { setPlaceYear(targetYear); } else { setLifeYear(targetYear); }
+            }
         });
         $('placeTab').addEventListener('click', function () { showView('place'); });
         document.querySelector('.tab-content-wrapper').addEventListener('change', function (event) {
             if (!event.target.classList.contains('tl-year-input')) return;
             var year = event.target.value === '' ? NaN : Number(event.target.value);
-            if (Number.isInteger(year)) setLifeYear(year);
+            if (!Number.isInteger(year)) return;
+            if (event.target.id === 'placeYear') setPlaceYear(year);
+            else setLifeYear(year);
         });
     }
 
