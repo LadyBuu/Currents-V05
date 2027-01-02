@@ -84,3 +84,62 @@ test('historical family overview uses a dated rank definition when one exists', 
     assert.equal(relative.rank.symbol, 'HR');
     assert.equal(relative.rankDefinitionHistoricalUnknown, false);
 });
+
+
+function loadFamilyViewModels(currentYear) {
+    const subject = { id: 'subject', name: 'Subject', birthYear: 1880 };
+    const child = { id: 'surrogacy-child', name: 'Surrogacy Child', birthYear: 1910 };
+    const empty = () => [];
+    const window = {
+        CharacterState: {},
+        CharacterQueries: {
+            getCharacterSummary: id => id === 'subject' ? subject : (id === child.id ? child : null),
+            getCharacterAtYear: id => id === 'subject' ? subject : (id === child.id ? child : null)
+        },
+        CharacterCommands: {},
+        RankQueries: {},
+        FamilyQueries: {
+            getParentsAtYear: empty,
+            getBiologicalChildIdsAtYear: empty,
+            getLegalChildIdsAtYear: empty,
+            getBiologicalParentIdsAtYear: empty,
+            getSiblingsAtYear: () => ({ all: [] }),
+            getGrandchildIdsAtYear: empty,
+            isOrphanAtYear: () => false
+        },
+        ChildrenQueries: {
+            getActiveAdoptionsForAdopterAtYear: empty,
+            getActiveAdoptionsForChildAtYear: empty,
+            getSurrogacyChildrenForIntendedParent: () => [child.id]
+        },
+        MortalityQueries: {},
+        RomanceQueries: { getRomanticRelationships: empty },
+        FriendshipQueries: {},
+        AffairQueries: {},
+        RelationshipUI: {},
+        escapeHtml: value => String(value),
+        Icons: {},
+        getCurrentYear: () => currentYear
+    };
+    const context = { window, module: { exports: {} }, console };
+    const source = fs.readFileSync(
+        path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
+        'utf8'
+    );
+    vm.runInNewContext(source, context);
+    return window.CharacterViewModels;
+}
+
+test('historical family model marks surrogacy children unknown instead of projecting current records into the past', () => {
+    const models = loadFamilyViewModels(2000);
+    const model = models.buildFamilyModel('subject', 1919);
+    assert.equal(model.surrogacyChildren, null);
+    assert.match(model.errors.surrogacyChildren, /do not have effective-year history/);
+});
+
+test('current-year family model continues to show current surrogacy children', () => {
+    const models = loadFamilyViewModels(2000);
+    const model = models.buildFamilyModel('subject', 2000);
+    assert.deepEqual(Array.from(model.surrogacyChildren, row => row.id), ['surrogacy-child']);
+    assert.equal(model.errors.surrogacyChildren, undefined);
+});
