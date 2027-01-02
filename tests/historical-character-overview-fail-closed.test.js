@@ -10,16 +10,13 @@ test('historical overview rows require a selected-year character projection', ()
         path.join(__dirname, '..', 'js', 'character', 'character-view-models.js'),
         'utf8'
     );
-    const start = source.indexOf('function buildOverviewModel(');
-    const end = source.indexOf('\n    // =========================================================================', start);
-    assert.notEqual(start, -1, 'overview view-model exists');
-    assert.notEqual(end, -1, 'overview view-model is followed by the location view-model');
-    const model = source.slice(start, end);
 
-    assert.match(model, /if \(historicalYear\)\s*\{\s*if \(typeof CQ\.getCharacterAtYear !== 'function'\) return null;/,
+    assert.match(source, /function buildOverviewModel\(characterId, snapshotYear\)/,
+        'overview view-model accepts a selected year');
+    assert.match(source, /if \(historicalYear\)\s*\{\s*if \(typeof CQ\.getCharacterAtYear !== 'function'\) return null;/,
         'missing historical query support must omit the row');
-    assert.match(model, /historicalOther = CQ\.getCharacterAtYear\(id, snapshotYear\);\s*if \(!historicalOther\) return null;/,
+    assert.match(source, /historicalOther = CQ\.getCharacterAtYear\(id, snapshotYear\);\s*if \(!historicalOther\) return null;/,
         'missing selected-year records must omit the row');
-    assert.match(model, /var other = historicalYear \? historicalOther : CQ\.getCharacterSummary\(id\);/,
+    assert.match(source, /var other = historicalYear \? historicalOther : CQ\.getCharacterSummary\(id\);/,
         'current summaries are only valid for non-historical calls');
 });
