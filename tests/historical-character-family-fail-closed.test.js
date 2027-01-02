@@ -27,6 +27,7 @@ test('historical Family model refuses incomplete selected-year query support', (
         'getSiblingsAtYear',
         'getLegalParentIdsAtYear',
         'getGrandchildIdsAtYear',
+        'isOrphanAtYear',
         'getActiveAdoptionsForAdopterAtYear',
         'getActiveAdoptionsForChildAtYear'
     ]) {
