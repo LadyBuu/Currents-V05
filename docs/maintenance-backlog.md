@@ -1,6 +1,6 @@
 # Maintenance Backlog
 
-**Last reconciled:** 2027-01-02 (Gates A–C reconciled; Gate C PRs #355–#359 merged; consumer follow-ons #360 and #364 merged)  
+**Last reconciled:** 2027-01-02 (Gates A–C reconciled; Gate C PRs #355–#359 merged; consumer follow-ons #360 and #364 merged; Education replay design #365 recorded)  
 **Source of truth:** [Repository Audit and Remediation Plan](repository-audit-action-plan.md)  
 **Whole-app manual configuration audit:** [Manual Configuration and Feature-Gap Audit](manual-configuration-audit-2026-12-29.md)  
 **Architecture and risk context:** [Overall Systems Audit](overall-systems-audit.md)
@@ -23,7 +23,7 @@
 
 These are follow-on tasks, not open Gate C implementation tickets. Do not reopen Gate C merely to make the gate label cover every future dependency.
 
-1. **Consumer completeness audit (P1):** ongoing. #360 corrected undated surrogacy-child projection in historical family snapshots; #364 corrected current-state friendship and romance statistics in selected-year models. Continue inventorying remaining selected-year screens, summaries, exports and secondary consumers for direct reads of mutable current-state fields. Replace unsafe historical fallbacks with explicit-year queries or an unavailable/unknown state. Start with non-cousin-owned modules; coordinate before touching protected areas.
+1. **Consumer completeness audit (P1):** ongoing. The Character Manager family, friendship and romance view-model pass is complete: #360 corrected undated surrogacy-child projection, and #364 moved friendship/romance statistics onto selected-year projections. Continue inventorying remaining selected-year screens, summaries, exports and secondary consumers for direct reads of mutable current-state fields. Replace unsafe historical fallbacks with explicit-year queries or an unavailable/unknown state. Start with non-cousin-owned modules; coordinate before touching protected areas.
 2. **Legacy provenance recovery (P1):** identify which old cash, debt, bank, enterprise, residence and asset records can be populated from trustworthy source records. Add audited migration/backfill only where evidence exists. Never infer historical values from today's balances or ownership.
 3. **Annual Education replay architecture (P1):** design proposal recorded in [the source-keyed progression replay spec](annual-01-education-progression-replay-design.md) (#365). Implementation remains open: add source-keyed learning/qualification effects, replacement and rollback across later years, with Character/Role owner handoffs. Input snapshots exist, but annual progression replay remains unsafe until cumulative effects can be attributed and reversed.
 4. **Government definition/succession history (P2, cousin-owned):** date department/position definitions, hierarchy, requirements and reorganisations; define the historical query contract. Do not modify Government Manager without the owner's handoff.
