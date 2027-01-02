@@ -3202,7 +3202,7 @@
         if (currency !== 'G') return _fail('Only G is supported.');
         var history = Array.isArray(enterprise.valuationHistory)
             ? enterprise.valuationHistory.slice() : [];
-        history.push({
+        var valuationEntry = {
             year: valuationYear,
             previousValue: Number.isFinite(Number(enterprise.estimatedValue)) ? Number(enterprise.estimatedValue) : null,
             estimatedValue: Math.round((value + Number.EPSILON) * 100) / 100,
@@ -3211,13 +3211,18 @@
             basis: 'equity',
             notes: String(options.notes || ''),
             timestamp: Date.now()
-        });
+        };
+        history.push(valuationEntry);
+        var latestValuation = history.slice().sort(function (a, b) {
+            return Number(a.year) - Number(b.year) ||
+                (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+        })[history.length - 1];
         try {
             IS._updateEnterprise(enterpriseId, {
-                estimatedValue: Math.round((value + Number.EPSILON) * 100) / 100,
-                valuationCurrency: currency,
-                valuationMethod: method,
-                valuationYear: valuationYear,
+                estimatedValue: latestValuation.estimatedValue,
+                valuationCurrency: latestValuation.currency || currency,
+                valuationMethod: latestValuation.method || method,
+                valuationYear: latestValuation.year,
                 valuationHistory: history,
                 updatedAt: Date.now()
             });
