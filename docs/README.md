@@ -60,7 +60,6 @@ These documents preserve dated investigations, implementation designs and eviden
 - [Education graduation transaction audit](education-graduation-transaction-audit-2026-12-30.md)
 - [Education multi-award degree pathways audit](education-multi-award-degree-pathways-audit-2026-12-30.md)
 - [Legacy import integrity audit](data-01-legacy-import-integrity-audit-2026-12-30.md)
-- [IndexedDB migration plan and implementation notes](indexeddb-migration-plan.md)
 - [Disaster historical-correctness audit](disaster-historical-correctness-audit-2026-12-30.md)
 - [Event-log retention policy](event-log-retention-policy.md)
 - [Character Manager button audit](character-manager-button-audit-2026-12-30.md)
