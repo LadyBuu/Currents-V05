@@ -181,7 +181,7 @@
         if (enterprise.shareHistoryStartYear == null || !Number.isInteger(baseline) || (Number.isInteger(founded) && baseline < founded)) {
             return { known: false, exists: true, year: y, reason: 'No dated share-register baseline exists.' };
         }
-        if (y < baseline) return { known: true, exists: true, year: y, shareholders: [], totalShares: 0 };
+        if (y < baseline) return { known: false, exists: true, year: y, reason: 'Share-register history begins after the requested year.' };
         var history = Array.isArray(enterprise.shareHistory) ? enterprise.shareHistory : [];
         var current = Array.isArray(enterprise.shareholders) ? enterprise.shareholders : [];
         var groups = Object.create(null), currentMap = Object.create(null), malformed = false;
