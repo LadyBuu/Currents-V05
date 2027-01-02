@@ -27,7 +27,8 @@ test('Household Members reads membership, headship and status for the selected y
     assert.match(source, /getHouseholdHeadAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdStatusAtYear\(householdId, year\)/);
     assert.match(source, /getHouseholdDepartmentsAtYear\(householdId, year\)/);
-    assert.doesNotMatch(source, /departments = T\.getHouseholdDepartments\(householdId\)/);
+    const collect = source.slice(source.indexOf('function _collect('), source.indexOf('function _computeAge('));
+    assert.doesNotMatch(collect, /T\.getHouseholdDepartments\(householdId\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
     assert.match(source, /getFormerHouseholdMembersAtYear\(householdId, year\)/);
 });
