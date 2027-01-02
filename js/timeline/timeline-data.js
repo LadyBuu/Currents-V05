@@ -628,7 +628,14 @@
                     (isYear(a.assignedYear) && a.assignedYear > year)) return;
                 if (isYear(a.deprecatedYear) ? year > a.deprecatedYear : a.isDeprecated === true) return;
                 var rank = ranks.get(a.rankId);
-                out.ranks.push((rank && rank.name) || a.name || 'Rank');
+                // Rank definitions are mutable and have no dated history.
+                // A custom title is stored on the assignment itself, so it
+                // remains usable historically; otherwise do not borrow the
+                // current catalogue's name for an earlier snapshot.
+                var rankLabel = year === data.currentYear
+                    ? ((rank && rank.name) || a.name || 'Rank')
+                    : (a.customTitle || null);
+                out.ranks.push(rankLabel || 'Rank definition unavailable');
             });
             Object.keys(c.education || {}).forEach(function (institutionId) {
                 var record = c.education[institutionId] || {};
