@@ -741,7 +741,13 @@
         catch (e) { model = null; }
 
         if (!model) {
-            container.innerHTML = _unavailable('Character could not be loaded.');
+            var selectedYearIsHistorical = typeof snapshotYear === 'number'
+                && typeof window.getCurrentYear === 'function'
+                && snapshotYear !== window.getCurrentYear();
+            container.innerHTML = _unavailable(selectedYearIsHistorical
+                ? 'A complete Family snapshot for year ' + _esc(snapshotYear)
+                    + ' is unavailable. Current relationships were not substituted.'
+                : 'Character could not be loaded.');
             return;
         }
 
