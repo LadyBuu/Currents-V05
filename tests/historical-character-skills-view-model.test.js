@@ -24,6 +24,9 @@ function loadSkillsViewModels(snapshotYear, currentYear) {
             getProfessionAtYear: (id, professionId, year) => {
                 calls.push('profession:' + professionId + ':' + year);
                 if (professionId === 'future-profession') return null;
+                if (year === currentYear) {
+                    return { profession: { primary: true, specs: ['Current projection'] }, skillLevel: 98 };
+                }
                 return {
                     profession: {
                         primary: false,
@@ -110,6 +113,7 @@ test('current Skills snapshots retain current data and editing behaviour', () =>
     assert.equal(model.subjectProgress.length, 1);
     assert.deepEqual(Array.from(model.traits), ['present-day-trait']);
     assert.equal(model.education.length, 1);
+    assert.equal(model.professions[0].skillLevel, 98, 'current skill projection remains authoritative');
     assert.equal(model.apprenticeship.available, true);
     assert.ok(calls.includes('subject-progress'));
     assert.ok(calls.includes('literacy'));
