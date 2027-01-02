@@ -404,13 +404,21 @@
 
         var html = '';
         if (model.professions.length === 0) {
-            html += _empty(
-                'No professions recorded. Use "Add Profession" to grant one.'
-            );
+            if (model.historicalSnapshot) {
+                html += _unavailable('No dated profession records can be confirmed for this year; absence of a retained record does not prove that no profession existed.');
+            } else {
+                html += _empty(
+                    'No professions recorded. Use "Add Profession" to grant one.'
+                );
+            }
         } else {
             for (var i = 0; i < model.professions.length; i++) {
                 html += _professionRowHtml(model.professions[i], model.historicalSnapshot);
             }
+        }
+
+        if (model.historicalProfessionsMayBeIncomplete && model.professions.length > 0) {
+            html += _readonlyNote('Only retained profession records with dated projections are shown. Removed or legacy records may be unavailable.');
         }
 
         var canAddProfession = (typeof window.getRoles === 'function')
