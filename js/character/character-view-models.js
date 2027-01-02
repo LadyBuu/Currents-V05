@@ -927,7 +927,7 @@
         var identityBlock = _safe('identity', function () {
             var allowsMultiple = false;
             if (_hasId(summary.rankId)) {
-                var rank = resolveRankDisplay(summary.rankId);
+                var rank = resolveRankDisplay(summary.rankId, currentYear);
                 if (rank && rank.allowsMultipleSpouses) allowsMultiple = true;
             }
             return {
