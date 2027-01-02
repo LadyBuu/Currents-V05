@@ -80,7 +80,7 @@ function getCashAtYear(cid, referenceYear){
     if(c.cashHistoryStartYear==null||c.cashHistoryOpeningBalance==null||!Number.isInteger(start)||!Number.isFinite(opening)||opening<0){
         return {known:false,year:target,value:null,reason:'No explicit personal cash opening baseline exists.'};
     }
-    if(target<start)return {known:false,year:target,value:null,baselineYear:start,reason:'The requested year precedes the personal cash baseline.'};
+    if(target<start)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'The requested year precedes the personal cash baseline.'};
     var events=[];
     list(TX).forEach(function(t){
         if(!t)return;
@@ -104,14 +104,14 @@ function getCashAtYear(cid, referenceYear){
         }
         if(y>=start)events.push({year:y,delta:(incoming?amount:0)-(outgoing?amount:0),id:t.id||null});
     });
-    if(events.some(function(e){return e.invalid;}))return {known:false,year:target,value:null,baselineYear:start,reason:'A cash transaction has no valid year or amount.'};
+    if(events.some(function(e){return e.invalid;}))return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'A cash transaction has no valid year or amount.'};
     var expected=opening, historical=opening;
     events.forEach(function(e){expected+=e.delta;if(e.year<=target)historical+=e.delta;});
     expected=Math.round((expected+Number.EPSILON)*100)/100;
     historical=Math.round((historical+Number.EPSILON)*100)/100;
     var actual=Math.round(((Number(c.wealth)||0)+Number.EPSILON)*100)/100;
-    if(Math.abs(expected-actual)>0.01)return {known:false,year:target,value:null,baselineYear:start,reason:'Current cash does not reconcile with the dated transaction history. A cash change may have bypassed the finance ledger.'};
-    return {known:true,year:target,value:historical,baselineYear:start};
+    if(Math.abs(expected-actual)>0.01)return {known:false,year:target,value:null,baselineYear:start,openingBalance:opening,reason:'Current cash does not reconcile with the dated transaction history. A cash change may have bypassed the finance ledger.'};
+    return {known:true,year:target,value:historical,baselineYear:start,openingBalance:opening};
 }
 function getFinanceAtYear(cid, referenceYear) {
     var c = character(cid);
