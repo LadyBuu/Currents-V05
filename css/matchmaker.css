@@ -5,13 +5,13 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp{min-width:0;max-height:none;overflow:visible;font-size:.78rem;line-height:1.4}
 #matchmakerApp *{box-sizing:border-box}
 .mm-age-filters{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .85rem;padding:.5rem .85rem;background:var(--bg);border-bottom:1px solid var(--border);font-size:.7rem;color:var(--text)}
-.mm-age-filters strong{font-family:var(--f-display);font-size:.72rem;color:var(--accent);margin-right:.15rem}
+.mm-age-filters strong{font-family:var(--f-display);font-size:.72rem;color:var(--accent-text, var(--accent));margin-right:.15rem}
 .mm-age-filters label{display:inline-flex;align-items:center;gap:.28rem;white-space:nowrap;cursor:pointer;color:var(--dim)}
 .mm-age-filters input{accent-color:var(--accent);margin:0}
 #matchmakerApp .mm-tabs,#matchmakerApp .mm-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:0 0 .75rem}
 #matchmakerApp .mm-tabs{border-bottom:1px solid var(--border);padding-bottom:.45rem}
 #matchmakerApp .mm-tabs button,#matchmakerApp .mm-actions button,#matchmakerApp .mm-suggestion button,#matchmakerApp>button{appearance:none;background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:.38rem .65rem;font:inherit;font-size:.72rem;cursor:pointer;transition:background-color .12s,border-color .12s,color .12s}
-#matchmakerApp .mm-tabs button:hover,#matchmakerApp .mm-actions button:hover,#matchmakerApp .mm-suggestion button:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#matchmakerApp .mm-tabs button:hover,#matchmakerApp .mm-actions button:hover,#matchmakerApp .mm-suggestion button:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text, var(--accent))}
 #matchmakerApp .mm-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 #matchmakerApp .mm-pane{min-width:0}
 #matchmakerApp h3{font-size:.84rem;line-height:1.3;margin:0 0 .35rem}
@@ -20,7 +20,7 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .mm-location,#matchmakerApp .rm-place{min-width:0;margin:.35rem 0;padding:0;overflow:hidden;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
 #matchmakerApp .mm-location>summary,#matchmakerApp .rm-place-head{display:flex;align-items:center;justify-content:space-between;gap:.55rem;min-height:2.1rem;padding:.38rem .58rem;cursor:pointer;list-style:none;background:var(--bg2);border:0;font-size:.74rem;font-weight:600}
 #matchmakerApp .mm-location>summary::-webkit-details-marker{display:none}
-#matchmakerApp .mm-location>summary:before{content:"›";flex:0 0 .75rem;color:var(--accent);font-size:1rem}
+#matchmakerApp .mm-location>summary:before{content:"›";flex:0 0 .75rem;color:var(--accent-text, var(--accent));font-size:1rem}
 #matchmakerApp .mm-location[open]>summary:before{transform:rotate(90deg)}
 #matchmakerApp .mm-location>summary .mm-location-name{flex:1;min-width:0;overflow-wrap:anywhere}
 #matchmakerApp .mm-location>summary small{flex:0 0 auto;color:var(--dim);font-size:.62rem;font-weight:400;text-align:right}
@@ -40,17 +40,17 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .mm-person input,#matchmakerApp .mm-columns input{flex:0 0 auto;margin-top:.2rem;accent-color:var(--accent)}
 #matchmakerApp .mm-person span{display:block;min-width:0}
 #matchmakerApp .mm-person small,#matchmakerApp .mm-columns small{display:block;color:var(--dim);font-size:.65rem}
-#matchmakerApp .mm-history{color:var(--accent);font-weight:600}
+#matchmakerApp .mm-history{color:var(--accent-text, var(--accent));font-weight:600}
 #matchmakerApp .mm-suggestions{max-height:none;overflow:visible;margin-bottom:.75rem}
 #matchmakerApp .mm-suggestion{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.5rem;background:var(--surface);border:1px solid var(--border);border-bottom:0;font-size:.73rem}
 #matchmakerApp .mm-suggestion:last-child{border-bottom:1px solid var(--border)}
 #matchmakerApp .mm-suggestion span{flex:1 1 15rem;min-width:0;overflow-wrap:anywhere}
 #matchmakerApp .mm-suggestion small{display:block;margin-top:.12rem;color:var(--dim);font-size:.65rem}
-#matchmakerApp .mm-suggestion button[data-deny]{color:var(--danger)}
+#matchmakerApp .mm-suggestion button[data-deny]{color:var(--danger-text, var(--danger))}
 #matchmakerApp .mm-suggestion button[data-accept]{border-color:var(--ok)}
 #matchmakerApp .mm-kinship-panel{margin:0 0 .75rem;padding:.55rem .65rem;border:1px solid var(--danger);border-left-width:2px;border-radius:var(--radius);background:var(--surface)}
 #matchmakerApp .mm-kinship-panel>strong{display:block;margin-bottom:.25rem}
-#matchmakerApp .mm-kinship{color:var(--danger)!important;font-weight:700}
+#matchmakerApp .mm-kinship{color:var(--danger-text, var(--danger))!important;font-weight:700}
 #matchmakerApp p{color:var(--dim);padding:.5rem 0}
 #matchmakerApp .rm{padding-bottom:4rem}
 #matchmakerApp .rm-filters{margin-bottom:.65rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius)}
@@ -72,7 +72,7 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .rm-place-content{display:flex;flex-direction:column;gap:.35rem;padding:.42rem .5rem .5rem;border-top:1px solid var(--border)}
 #matchmakerApp .rm-location-own{min-width:0;padding:.25rem;border:1px solid var(--border-light);border-radius:var(--radius);background:var(--bg)}
 #matchmakerApp .rm-location-children{display:flex;flex-direction:column;gap:.3rem;min-width:0;margin-left:.2rem;padding:.1rem 0 .1rem .5rem;border-left:1px solid var(--border)}
-#matchmakerApp .rm-place-chevron{flex:0 0 auto;color:var(--accent);font-size:.7rem}
+#matchmakerApp .rm-place-chevron{flex:0 0 auto;color:var(--accent-text, var(--accent));font-size:.7rem}
 #matchmakerApp .mm-location--level-2,#matchmakerApp .mm-location--level-3,#matchmakerApp .mm-location--level-4,#matchmakerApp .mm-location--level-5{margin-left:.5rem}
 #matchmakerApp .mm-location--level-2>.rm-place-head{background:var(--bg3)}
 #matchmakerApp .mm-location--level-3>.rm-place-head{background:var(--surface)}
@@ -82,11 +82,11 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .rm-row{display:flex;flex-direction:column;flex:0 0 auto;gap:.12rem;width:100%;padding:.35rem .42rem;text-align:left;background:var(--bg3);border:1px solid var(--border-light);border-radius:var(--radius);overflow-wrap:anywhere;color:var(--text);font:inherit;font-size:.72rem}
 #matchmakerApp .rm-row[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #matchmakerApp .rm-row small{color:var(--dim);font-size:.64rem}
-#matchmakerApp .rm .rm-rank,#matchmakerApp .rm-modal .rm-rank{color:var(--accent)}
+#matchmakerApp .rm .rm-rank,#matchmakerApp .rm-modal .rm-rank{color:var(--accent-text, var(--accent))}
 #matchmakerApp .rm-place-content h4,#matchmakerApp .rm-place-content p{margin:0;padding:0;font-size:.72rem}
-#matchmakerApp .rm-badge-youngest{color:var(--warn);font-weight:600}
-#matchmakerApp .rm .rm-danger{align-self:flex-end;padding:.32rem .55rem;background:none;color:var(--danger);border:1px solid var(--danger);border-radius:var(--radius);font-size:.7rem}
-.rm-modal label{display:grid;gap:.2rem;font-size:.72rem;color:var(--accent)}
+#matchmakerApp .rm-badge-youngest{color:var(--warn-text, var(--warn));font-weight:600}
+#matchmakerApp .rm .rm-danger{align-self:flex-end;padding:.32rem .55rem;background:none;color:var(--danger-text, var(--danger));border:1px solid var(--danger);border-radius:var(--radius);font-size:.7rem}
+.rm-modal label{display:grid;gap:.2rem;font-size:.72rem;color:var(--accent-text, var(--accent))}
 .rm-modal label input{box-sizing:border-box;width:100%;padding:.32rem .45rem;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);font:inherit}
 #matchmakerApp .rm-column h4,#matchmakerApp .rm-heading{margin:0;font-size:.72rem}
 #matchmakerApp .rm-heading{margin:.65rem 0 .35rem}
@@ -99,10 +99,10 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .rm-card,.rm-modal .rm-card{display:grid;gap:.3rem;padding:.6rem;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow-wrap:anywhere;margin-bottom:.2rem}
 #matchmakerApp .rm-card p,.rm-modal .rm-card p{margin:0}
 #matchmakerApp .rm-pair,.rm-modal .rm-pair{text-align:center}
-#matchmakerApp .rm-tone-ok,.rm-modal .rm-tone-ok{color:var(--ok)}
+#matchmakerApp .rm-tone-ok,.rm-modal .rm-tone-ok{color:var(--success-text, var(--ok))}
 #matchmakerApp .rm-tone-dim,.rm-modal .rm-tone-dim{color:var(--dim)}
-#matchmakerApp .rm-tone-warn,.rm-modal .rm-tone-warn{color:var(--warn)}
-#matchmakerApp .rm-tone-danger,.rm-modal .rm-tone-danger{color:var(--danger)}
+#matchmakerApp .rm-tone-warn,.rm-modal .rm-tone-warn{color:var(--warn-text, var(--warn))}
+#matchmakerApp .rm-tone-danger,.rm-modal .rm-tone-danger{color:var(--danger-text, var(--danger))}
 #matchmakerApp .rm-modal [data-accept],.rm-modal [data-accept]{justify-self:start;padding:.35rem .7rem;background:var(--accent);color:var(--accent-fg,#fff);border:0;border-radius:var(--radius)}
 #matchmakerApp .mm-floating-match,.mm-floating-match{position:fixed;z-index:1200;left:50%;bottom:max(.8rem,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:.45rem;width:max-content;max-width:calc(100vw - 1rem);padding:.45rem .55rem;background:var(--surface);color:var(--text);border:1px solid var(--accent);border-radius:3px;box-shadow:0 5px 18px rgba(0,0,0,.2)}
 #matchmakerApp .mm-floating-match span,.mm-floating-match span{font-size:.72rem;font-weight:600;white-space:nowrap}
@@ -134,8 +134,8 @@ main{width:min(100%,1500px);margin:0 auto;padding:clamp(.65rem,1.8vw,1.25rem);fo
 #matchmakerApp .mm-intro{margin:.45rem .1rem;color:var(--dim);font-size:.78rem}
 #matchmakerApp .rm-verdict{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;font-size:.72rem;color:var(--dim)}
 #matchmakerApp .rm-verdict--yes{color:var(--text)}
-#matchmakerApp .rm-verdict button{min-height:2.2rem;padding:.3rem .7rem;border:1px solid var(--accent);border-radius:var(--radius);background:transparent;color:var(--accent);font:600 .72rem var(--f-body);cursor:pointer}
-#matchmakerApp .rm-pair-chip{margin-left:.3rem;padding:.05rem .35rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent);white-space:nowrap}
+#matchmakerApp .rm-verdict button{min-height:2.2rem;padding:.3rem .7rem;border:1px solid var(--accent);border-radius:var(--radius);background:transparent;color:var(--accent-text, var(--accent));font:600 .72rem var(--f-body);cursor:pointer}
+#matchmakerApp .rm-pair-chip{margin-left:.3rem;padding:.05rem .35rem;border:1px solid var(--accent);border-radius:999px;color:var(--accent-text, var(--accent));white-space:nowrap}
 #matchmakerApp .rm-place-head{min-height:2.75rem}
 #matchmakerApp :is(button,input,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:768px){#matchmakerApp .mm-actions button,#matchmakerApp .mm-tabs button,#matchmakerApp .rm-verdict button{min-height:2.6rem}}

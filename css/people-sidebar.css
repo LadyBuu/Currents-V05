@@ -12,7 +12,7 @@
     border: 0;
     border-bottom: 1px solid var(--border);
     background: var(--bg3);
-    color: var(--accent);
+    color: var(--accent-text, var(--accent));
     font-family: var(--f-display);
     font-size: 0.65rem;
     font-weight: 600;
@@ -94,7 +94,7 @@
 .character-group > summary {
     padding: 0.5rem 0.625rem;
     background: var(--bg3);
-    color: var(--accent);
+    color: var(--accent-text, var(--accent));
     font-family: var(--f-display);
     font-size: 0.65rem;
     font-weight: 600;
@@ -127,11 +127,11 @@
 .character-row.selected {
     background: var(--accent-dim);
     border-color: var(--accent);
-    color: var(--accent-light);
+    color: var(--accent-text, var(--accent-light));
 }
 .character-row--deceased { opacity: 0.72; }
 .character-row__rank {
-    color: var(--accent);
+    color: var(--accent-text, var(--accent));
     font-family: var(--f-display);
     font-size: 0.65rem;
     min-width: 1rem;
@@ -157,7 +157,7 @@
     gap: 0.3rem;
     width: 100%;
     min-width: 0;
-    color: var(--accent);
+    color: var(--accent-text, var(--accent));
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -170,7 +170,7 @@
     height: 0.8rem;
     align-items: center;
     justify-content: center;
-    color: var(--danger-lt);
+    color: var(--danger-text, var(--danger-lt));
 }
 .character-row__death-marker svg { width: 100%; height: 100%; fill: currentColor; }
 .character-row__culture-badge {
@@ -178,7 +178,7 @@
     padding: 0.08rem 0.35rem;
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    color: var(--accent-light);
+    color: var(--accent-text, var(--accent-light));
     background: var(--accent-dim);
     font-size: 0.56rem;
     font-weight: 500;
@@ -205,7 +205,7 @@
 }
 .character-row__gender-icon svg { width: 100%; height: 100%; fill: currentColor; }
 .character-row__deceased-mark {
-    color: var(--danger-lt);
+    color: var(--danger-text, var(--danger-lt));
     font-size: 0.75rem;
     margin-left: 0.125rem;
 }

@@ -54,7 +54,7 @@ display: block;
 .rt-unavailable {
 padding: 1.5rem;
             text-align: center;
-            color: var(--danger-lt);
+            color: var(--danger-text, var(--danger-lt));
             font-size: 0.8rem;
 }
 
@@ -76,7 +76,7 @@ padding: 1.5rem;
 .form-group .role-icons label { display:flex; align-items:center; justify-content:center; height:2.4rem; margin:0; border:1px solid var(--border); border-radius:var(--radius); color:var(--dim); cursor:pointer; }
 .role-icons input { position:absolute; opacity:0; pointer-events:none; }
 .role-icons svg { width:1.1rem; height:1.1rem; fill:currentColor; }
-.form-group .role-icons label:has(input:checked) { border-color:var(--accent); background:var(--accent-dim); color:var(--accent); }
+.form-group .role-icons label:has(input:checked) { border-color:var(--accent); background:var(--accent-dim); color:var(--accent-text, var(--accent)); }
 .role-icons label:has(input:focus-visible) { outline:2px solid var(--accent); }
 
 /* Shared manager topbar baseline */
