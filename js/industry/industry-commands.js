@@ -732,6 +732,7 @@
         // Stamp identity and timestamps.
         var candidate = Object.assign({}, shaped, {
             id: window.generateId('ent'),
+            shareHistoryStartYear: foundedYear,
             createdAt: now,
             updatedAt: now
         });
