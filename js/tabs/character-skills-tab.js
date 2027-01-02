@@ -502,6 +502,29 @@
             '</div>';
     }
 
+    // Posts at settlement facilities are managed in Settlement Manager, so
+    // they are listed here without edit controls.
+    function _facilityJobsHtml(characterId, year) {
+        var definitions = window.SettlementFeatureDefinitions;
+        var data = window.masterData && window.masterData.data;
+        if (!definitions || !data) return '';
+        var jobs = definitions.getFacilityJobs(data, characterId).filter(function (job) {
+            return year === null || job.startYear <= year;
+        });
+        if (!jobs.length) return '';
+        return jobs.map(function (job) {
+            var ended = typeof job.endYear === 'number' && (year === null || job.endYear < year);
+            return '<div class="character-tab-rank-row"><div class="character-tab-rank-main">' +
+                '<span class="character-tab-rank-name">' + _esc(job.title) + '</span>' +
+                '<span class="character-tab-note">' + _esc(job.facility) + ' &middot; ' +
+                    _esc(job.startYear + ' \u2013 ' + (ended ? job.endYear : 'now')) + '</span>' +
+                '<span class="character-tab-note">' + _esc(job.annualWage + ' G/year') + ' &middot; ' +
+                    _esc(_employmentLocationName(job.locationId)) + '</span>' +
+                '<span class="character-tab-note">Managed in Settlements</span>' +
+                '</div></div>';
+        }).join('');
+    }
+
     function _bodyEmployment(characterId) {
         var CC = _commands();
         if (!CC || typeof CC.getEmploymentHistory !== 'function') {
@@ -533,13 +556,15 @@
             });
         }
         var html = '';
+        var facilityJobs = _facilityJobsHtml(characterId, year);
         if (records.length === 0) {
-            html += _empty('No employment history recorded.');
+            if (!facilityJobs) html += _empty('No employment history recorded.');
         } else {
             for (var i = 0; i < records.length; i++) {
                 html += _employmentRowHtml(records[i]);
             }
         }
+        html += facilityJobs;
         html += '<div class="character-tab-actions">' +
             '<button type="button" class="character-tab-btn" data-action="add-employment">+ Add Employment</button>' +
             '</div>' +
