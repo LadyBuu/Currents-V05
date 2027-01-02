@@ -2088,7 +2088,10 @@
             snapshotYear = _getCurrentYear();
         }
         var historicalYear = typeof snapshotYear === 'number' && isFinite(snapshotYear) && Math.floor(snapshotYear) === snapshotYear;
-        var summary = CQ.getCharacterSummary(characterId);
+        var summary = historicalYear
+            ? (typeof CQ.getCharacterAtYear === 'function'
+                ? CQ.getCharacterAtYear(characterId, snapshotYear) : null)
+            : CQ.getCharacterSummary(characterId);
         if (!summary) return null;
         var groups = { family: [], romantic: [], social: [], professional: [] };
         var familySections = [
