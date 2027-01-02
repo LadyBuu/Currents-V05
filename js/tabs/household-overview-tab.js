@@ -317,7 +317,7 @@
             if (nameHistory.length > 0) {
                 var last = nameHistory[nameHistory.length - 1];
                 currentNameInfo = {
-                    since: last.year || summary.foundedYear || 'Unknown',
+                    since: last.year,
                     original: nameHistory[0] ? nameHistory[0].oldName : null,
                     lastChangeYear: last.year
                 };
