@@ -94,12 +94,13 @@ test('Family model preserves unknown orphan status when a parent projection is u
 
     assert.match(model, /var isOrphan = null;/,
         'orphan status starts unknown until a valid projection is available');
-    assert.match(model,
-        /if (!historical || typeof historical\.isDeceased !== 'boolean')\s*\{\s*throw new Error\('Selected-year parent life state is unavailable\.'\);/,
+    assert.ok(model.includes("if (!historical || typeof historical.isDeceased !== 'boolean')"),
         'a missing parent projection must not be interpreted as a deceased parent');
-    assert.match(model, /isOrphan = typeof orphanResult === 'boolean' \? orphanResult : null;/,
+    assert.ok(model.includes("throw new Error('Selected-year parent life state is unavailable.')"),
+        'missing selected-year parent state must invalidate the orphan calculation');
+    assert.ok(model.includes("isOrphan = typeof orphanResult === 'boolean' ? orphanResult : null;"),
         'null or malformed query results remain unknown instead of becoming false');
-    assert.match(model, /catch \(e\) \{ isOrphan = null; \}/,
+    assert.ok(model.includes("catch (e) { isOrphan = null; }"),
         'query failures must preserve unknown status');
 });
 
