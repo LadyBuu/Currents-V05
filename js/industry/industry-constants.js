@@ -269,6 +269,7 @@
         // Share ownership and dividends
         'shareholders',
         'shareHistory',
+        'shareHistoryStartYear',
         'dividendHistory',
         'dividendPayoutRate',
         'estimatedValue',
