@@ -633,7 +633,7 @@
                 // remains usable historically; otherwise do not borrow the
                 // current catalogue's name for an earlier snapshot.
                 var rankLabel = year === data.currentYear
-                    ? ((rank && rank.name) || a.name || 'Rank')
+                    ? ((rank && rank.name) || a.name || a.customTitle || 'Rank')
                     : (a.customTitle || null);
                 out.ranks.push(rankLabel || 'Rank definition unavailable');
             });
